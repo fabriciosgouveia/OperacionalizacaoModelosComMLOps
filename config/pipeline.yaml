@@ -1,0 +1,26 @@
+paths:
+  raw_data_dir: "data/raw"
+  processed_data_dir: "data/processed"
+  processed_filename: "credit_data_processed.csv"
+
+execution:
+  skip_download_if_exists: true
+  skip_ingest_if_exists: true
+
+experiment_name: credit_default_experiment
+tracking_uri: "sqlite:///mlflow.db"
+
+validation:
+  enable_quality_check: true
+  quality_config: config/quality.yaml
+  fail_on_quality_error: false
+
+artifacts:
+  save_model: true
+  model_format: joblib
+  model_dir: "models/"
+  results_dir: "results/"
+
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"

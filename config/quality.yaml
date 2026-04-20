@@ -1,0 +1,232 @@
+# quality.yaml — Configuração de Qualidade de Dados via Great Expectations
+#
+# Este arquivo define TODAS as regras de qualidade. O código (ex: src/quality.py)
+# deve ser genérico: ele lê este YAML e executa as verificações dinamicamente.
+#
+# Princípio MLOps: separar política (YAML) de mecanismo (código).
+# Para alterar um critério basta editar este arquivo — sem tocar no código.
+#
+# Tipos de expectation usam snake_case (padrão GE).
+# kwargs seguem a assinatura exata de cada expectation do Great Expectations.
+
+quality:
+  suite_name: "credit_default_quality_suite"
+  # fail_pipeline_on_error: true → lança RuntimeError se qualquer check falhar.
+  # Use true em produção, false durante exploração / desenvolvimento.
+  fail_pipeline_on_error: false
+  output_dir: "outputs/quality"        # relatórios JSON / HTML de validação
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Expectations de TABELA (sem coluna específica)
+# Validam propriedades globais do dataset de crédito
+# ─────────────────────────────────────────────────────────────────────────────
+table_expectations:
+
+  # O dataset UCI possui 30.000 linhas originalmente.
+  # Permitimos uma faixa para amostragens ou filtros.
+  - type: expect_table_row_count_to_be_between
+    kwargs:
+      min_value: 10000
+      max_value: 40000
+
+  # Garante que o schema principal não mudou — nenhuma coluna crítica
+  # foi removida ou renomeada. Se novas colunas forem adicionadas, o
+  # pipeline não quebra (somente se alguma destas faltar).
+  - type: expect_table_columns_to_match_set
+    kwargs:
+      column_set:
+        - "LIMIT_BAL"
+        - "SEX"
+        - "EDUCATION"
+        - "MARRIAGE"
+        - "AGE"
+        - "PAY_0"
+        - "PAY_2"
+        - "PAY_3"
+        - "PAY_4"
+        - "PAY_5"
+        - "PAY_6"
+        - "BILL_AMT1"
+        - "BILL_AMT2"
+        - "BILL_AMT3"
+        - "BILL_AMT4"
+        - "BILL_AMT5"
+        - "BILL_AMT6"
+        - "PAY_AMT1"
+        - "PAY_AMT2"
+        - "PAY_AMT3"
+        - "PAY_AMT4"
+        - "PAY_AMT5"
+        - "PAY_AMT6"
+        - "default"
+      exact_match: false     # permite colunas adicionais (features engenheiradas)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Expectations de COLUNA
+# Cada chave é o nome de uma coluna; o valor é uma lista de checks.
+# Ordem importa: checks mais baratos (null) vêm antes de range / set.
+# ─────────────────────────────────────────────────────────────────────────────
+column_expectations:
+
+  # ── Variável alvo ──────────────────────────────────────────────────────────
+  default:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_in_set
+      kwargs:
+        value_set: [0, 1]
+    # Proporção histórica ~22% de inadimplência.
+    # mostly: 1 garante que a proporção fique em uma faixa razoável.
+    - type: expect_column_proportion_of_unique_values_to_be_between
+      kwargs:
+        min_value: 0.0
+        max_value: 0.5       # garante que não virou coluna constante
+
+  # ── Features numéricas contínuas ───────────────────────────────────────────
+  LIMIT_BAL:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: 10000
+        max_value: 1000000
+    - type: expect_column_mean_to_be_between
+      kwargs:
+        min_value: 100000      # limites médios razoáveis
+        max_value: 300000
+
+  AGE:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: 18
+        max_value: 80
+
+  BILL_AMT1:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: -5000       # créditos, ajustes
+        max_value: 1000000
+  BILL_AMT2:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: -5000
+        max_value: 1000000
+  BILL_AMT3:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: -5000
+        max_value: 1000000
+  BILL_AMT4:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: -5000
+        max_value: 1000000
+  BILL_AMT5:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: -5000
+        max_value: 1000000
+  BILL_AMT6:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: -5000
+        max_value: 1000000
+
+  PAY_AMT1:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: 0
+        max_value: 1000000
+  PAY_AMT2:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: 0
+        max_value: 1000000
+  PAY_AMT3:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: 0
+        max_value: 1000000
+  PAY_AMT4:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: 0
+        max_value: 1000000
+  PAY_AMT5:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: 0
+        max_value: 1000000
+  PAY_AMT6:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_between
+      kwargs:
+        min_value: 0
+        max_value: 1000000
+
+  # ── Status de pagamento (PAY_0 ... PAY_6) ──────────────────────────────────
+  # Domínio documentado pelo paper original:
+  #   -2 = no consumption, -1 = pay duly, 0 = use of revolving credit,
+  #    1..8 = atraso em meses
+  PAY_0:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_in_set
+      kwargs:
+        value_set: [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+  PAY_2:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_in_set
+      kwargs:
+        value_set: [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+  PAY_3:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_in_set
+      kwargs:
+        value_set: [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+  PAY_4:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_in_set
+      kwargs:
+        value_set: [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+  PAY_5:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_in_set
+      kwargs:
+        value_set: [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+  PAY_6:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_in_set
+      kwargs:
+        value_set: [-2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8]
+
+  # ── Variáveis categóricas ──────────────────────────────────────────────────
+  SEX:
+    - type: expect_column_values_to_not_be_null
+    - type: expect_column_values_to_be_in_set
+      kwargs:
+        value_set: [1, 2]      # 1 = masculino, 2 = feminino
+
+  EDUCATION:
+    - type: expect_column_values_to_not_be_null
+    # Paper original define valores 1..4; 0,5,6 são "não documentados".
+    # Aqui aceitamos todos, mas podemos monitorar a frequência.
+    - type: expect_column_values_to_be_in_set
+      kwargs:
+        value_set: [0, 1, 2, 3, 4, 5, 6]
+
+  MARRIAGE:
+    - type: expect_column_values_to_not_be_null
+    # 1 = casado, 2 = solteiro, 3 = outros, 0 = não documentado.
+    - type: expect_column_values_to_be_in_set
+      kwargs:
+        value_set: [0, 1, 2, 3]

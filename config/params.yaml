@@ -1,0 +1,12 @@
+random_seed: 42
+test_size: 0.2
+cv_folds: 5
+scoring_metric: f1
+
+models:
+  random_forest:
+    n_estimators: [100, 200, 300]
+    max_depth: [5, 10, 15, None]
+    min_samples_split: [2, 5, 10]
+    min_samples_leaf: [1, 2, 4]
+    random_state: 42

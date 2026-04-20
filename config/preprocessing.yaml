@@ -1,0 +1,36 @@
+# config/preprocessing.yaml
+imputation:
+  numeric_strategy: median
+  categorical_strategy: most_frequent
+  knn_neighbors: 5
+
+scaling:
+  method: standard
+  with_mean: true
+  with_std: true
+
+encoding:
+  categorical_method: onehot
+  drop_first: true
+  handle_unknown: ignore
+
+feature_selection:
+  enable: false
+  method: pca
+  n_components: 0.95
+
+outlier_handling:
+  enable: false
+  method: iqr
+  multiplier: 1.5
+  imputation:
+  numeric_strategy:      "median"
+  categorical_strategy:  "most_frequent"
+  knn_neighbors:         5
+
+scaling:
+  method: "standard"
+
+encoding:
+  drop_first:      true
+  handle_unknown:  "ignore"
